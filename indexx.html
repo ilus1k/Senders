@@ -1,0 +1,586 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Отправители с транзакции</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--text:#17202e;--muted:#6b7688;--line:#e4e8f0;--accent:#1677d2;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141b;--card:#1a202a;--text:#e8edf5;--muted:#93a0b4;--line:#2a3342;--accent:#3b9bf0;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141b;--card:#1a202a;--text:#e8edf5;--muted:#93a0b4;--line:#2a3342;--accent:#3b9bf0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:32px 16px}
+h1{margin:0 0 4px;font-size:26px}
+.sub,#s,small{color:var(--muted)}
+.sub{margin:0 0 20px;overflow-wrap:anywhere}
+button{font:600 15px system-ui,sans-serif;border:0;border-radius:10px;padding:12px 20px;background:var(--accent);color:#fff;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+#c,#r{background:transparent;color:var(--accent);border:1px solid var(--line);margin:8px 8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:10px}
+.top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px}
+.sum{font-size:20px;font-weight:700;color:var(--accent)}
+.dom{font-size:18px;font-weight:600;overflow-wrap:anywhere;margin-bottom:4px}
+input{width:100%;margin-top:6px;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+.addr{font:13px ui-monospace,monospace;overflow-wrap:anywhere;margin-bottom:8px}
+small{display:block;border-top:1px solid var(--line);padding-top:6px;margin-top:6px;overflow-wrap:anywhere}
+button{margin:0 8px 8px 0}
+#c,#r{margin:0 8px 8px 0}
+footer{color:var(--muted);font-size:13px;margin-top:24px}
+@media(max-width:520px){main{padding:20px 14px}h1{font-size:22px}button,#c,#r{width:100%;margin-right:0}}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:18px}
+#lang{display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--card)}
+.bar button{width:auto;margin:0;border:0;border-radius:999px;padding:8px 14px;background:transparent;color:var(--muted);font:600 13px system-ui,sans-serif}
+#lang{position:relative}
+#lang::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:48px;border-radius:999px;background:var(--accent);transform:translateX(calc(var(--i,0) * 50px))}
+#lang button{position:relative;width:48px;padding:8px 0}
+#lang button[aria-pressed="true"]{color:#fff}
+.bar #th{border:1px solid var(--line);background:var(--card);color:var(--text);padding:12px 14px}
+.ready body,.ready input,.ready .card,.ready .bar>*,.ready #c,.ready #r,.ready small{transition:background-color .4s,color .4s,border-color .4s}
+.ready #lang::before{transition:transform .35s cubic-bezier(.4,0,.2,1),background-color .4s}
+.ready #lang button{transition:color .35s}
+button{-webkit-tap-highlight-color:transparent}
+.ready button{transition:transform .15s,opacity .25s,background-color .4s,color .35s,border-color .4s}
+button:not(:disabled):active{transform:scale(.96)}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.fade{animation:fade .4s ease}
+.spin{animation:spin .5s ease}
+.card{animation:rise .45s ease backwards}
+@keyframes fade{from{opacity:.15;transform:translateY(4px)}}
+@keyframes spin{from{opacity:0;transform:rotate(-8deg) scale(.9)}}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+.tools{display:flex;gap:8px}
+.bar #q{width:42px;padding:0;border:1px solid var(--line);background:var(--card);color:var(--accent);font-size:17px}
+dialog{width:min(520px,calc(100% - 28px));max-height:92vh;overflow:auto;padding:18px;font-size:14px;border:1px solid var(--line);border-radius:18px;background:var(--card);color:var(--text)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+dialog[open]{animation:rise .35s ease}
+dialog h2{margin:0 0 8px;font-size:21px}
+dialog h3{margin:12px 0 4px;font-size:15px;color:var(--accent)}
+dialog p{margin:0}
+dialog ol,dialog ul{margin:0;padding-left:20px}
+dialog li{margin-bottom:3px}
+dialog #x{width:100%;margin:12px 0 0}
+.curRow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+#cur{display:flex;gap:2px;padding:4px;border-radius:999px;border:1px solid var(--line);background:var(--card);position:relative}
+#cur::before{content:"";position:absolute;top:4px;bottom:4px;left:4px;width:72px;border-radius:999px;background:var(--accent);transform:translateX(calc(var(--i,0) * 74px))}
+#cur button{position:relative;width:72px;margin:0;padding:8px 0;border:0;border-radius:999px;background:transparent;color:var(--muted);font-size:13px}
+#cur button[aria-pressed="true"]{color:#fff}
+.ready #cur::before{transition:transform .35s cubic-bezier(.4,0,.2,1),background-color .4s}
+#s{overflow-wrap:anywhere}
+</style>
+<main>
+<div class="bar"><div id="lang"><button data-l="ru" aria-label="Русский">RU</button><button data-l="uk" aria-label="Українська">UA</button><button data-l="en" aria-label="English">EN</button></div><div class="tools"><button id="q">?</button><button id="th"></button></div></div>
+<h1 data-t="title"></h1>
+<p><label><span data-t="wallet"></span><br><input id="w" placeholder="UQ… / name.ton" autocapitalize="off" spellcheck="false" autocomplete="off"></label></p>
+<p><label><span data-t="tx"></span><br><input id="tx" placeholder="https://gram.org/tx/…" autocomplete="off"></label></p>
+<div class="curRow"><span data-t="cur"></span><div id="cur"><button data-c="GRAM">GRAM</button><button data-c="USDT">USDT</button></div></div>
+<button id="b" data-t="show"></button><button id="c" disabled></button><button id="r" disabled></button>
+<p id="s"></p>
+<div id="o"></div>
+<footer data-t="foot"></footer>
+</main>
+<dialog id="help">
+<h2 data-t="helpTitle"></h2>
+<p data-t="what"></p>
+<h3 data-t="h1"></h3>
+<ol><li data-t="s1"></li><li data-t="s2"></li><li data-t="s3"></li><li data-t="s4"></li></ol>
+<h3 data-t="h2"></h3>
+<ul><li data-t="n1"></li><li data-t="n2"></li><li data-t="n3"></li></ul>
+<button id="x" data-t="close"></button>
+</dialog>
+<script>
+const T = {
+ "ru": {
+  "title": "Отправители с транзакции",
+  "wallet": "Кошелёк-получатель (адрес или ссылка)",
+  "tx": "Считать начиная с транзакции (ссылка или хеш)",
+  "show": "Показать",
+  "copyA": "Копировать адреса",
+  "copyR": "Копировать отчёт",
+  "copied": "Скопировано",
+  "manual": "Скопируйте из поля ниже",
+  "foot": "Данные: tonapi.io. Кошелёк подключать не нужно, сид-фраза не запрашивается.",
+  "loading": "Загружаю...",
+  "err": "Ошибка, список неполный",
+  "busy": "Слишком много запросов, попробуйте позже",
+  "badW": "не распознан адрес кошелька",
+  "badTx": "не найден хеш транзакции в поле",
+  "noTx": "в этой транзакции нет перевода на этот кошелёк",
+  "from": "С",
+  "senders": "Уникальных отправителей",
+  "total": "Всего получено",
+  "noRate": "Токенов без оценки",
+  "failed": "Не удалось проверить домены у адресов",
+  "domains": "Ищу домены",
+  "transfers": "переводов",
+  "excluded": "НЕ учтён в итоге",
+  "sum": "Итого",
+  "txs": "транзакций",
+  "token": "токен",
+  "light": "☀️ Светлая",
+  "dark": "🌙 Тёмная"
+ },
+ "uk": {
+  "title": "Відправники з транзакції",
+  "wallet": "Гаманець-отримувач (адреса або посилання)",
+  "tx": "Рахувати починаючи з транзакції (посилання або хеш)",
+  "show": "Показати",
+  "copyA": "Копіювати адреси",
+  "copyR": "Копіювати звіт",
+  "copied": "Скопійовано",
+  "manual": "Скопіюйте з поля нижче",
+  "foot": "Дані: tonapi.io. Гаманець підключати не потрібно, сід-фраза не запитується.",
+  "loading": "Завантажую...",
+  "err": "Помилка, список неповний",
+  "busy": "Забагато запитів, спробуйте пізніше",
+  "badW": "не розпізнано адресу гаманця",
+  "badTx": "не знайдено хеш транзакції в полі",
+  "noTx": "у цій транзакції немає переказу на цей гаманець",
+  "from": "З",
+  "senders": "Унікальних відправників",
+  "total": "Всього отримано",
+  "noRate": "Токенів без оцінки",
+  "failed": "Не вдалося перевірити домени в адрес",
+  "domains": "Шукаю домени",
+  "transfers": "переказів",
+  "excluded": "НЕ враховано в підсумку",
+  "sum": "Разом",
+  "txs": "транзакцій",
+  "token": "токен",
+  "light": "☀️ Світла",
+  "dark": "🌙 Темна"
+ },
+ "en": {
+  "title": "Senders since transaction",
+  "wallet": "Receiving wallet (address or link)",
+  "tx": "Count starting from transaction (link or hash)",
+  "show": "Show",
+  "copyA": "Copy addresses",
+  "copyR": "Copy report",
+  "copied": "Copied",
+  "manual": "Copy from the box below",
+  "foot": "Data: tonapi.io. No wallet connection needed, no seed phrase requested.",
+  "loading": "Loading...",
+  "err": "Error, the list is incomplete",
+  "busy": "Too many requests, try again later",
+  "badW": "wallet address not recognized",
+  "badTx": "no transaction hash found in the field",
+  "noTx": "this transaction has no transfer to this wallet",
+  "from": "Since",
+  "senders": "Unique senders",
+  "total": "Total received",
+  "noRate": "Tokens without a price",
+  "failed": "Could not check domains for addresses",
+  "domains": "Looking up domains",
+  "transfers": "transfers",
+  "excluded": "NOT included in total",
+  "sum": "Total",
+  "txs": "transactions",
+  "token": "token",
+  "light": "☀️ Light",
+  "dark": "🌙 Dark"
+ }
+};
+for (const [l, v] of Object.entries({
+ "ru": {
+  "helpTitle": "Что это и зачем",
+  "what": "Сервис показывает, кто присылал переводы на кошелёк, начиная с выбранной транзакции: сколько каждый отправил и за сколько переводов. Удобно для сборов, розыгрышей и учёта пополнений.",
+  "s1": "Вставьте адрес кошелька-получателя или ссылку на него.",
+  "s2": "Вставьте ссылку на входящую транзакцию этого кошелька, с которой начать подсчёт. Она тоже учитывается.",
+  "s3": "Нажмите «Показать» и дождитесь конца поиска. Чем больше отправителей, тем дольше.",
+  "s4": "Скопируйте только адреса или полный отчёт.",
+  "n1": "Суммы токенов переводятся в GRAM по текущему курсу, поэтому они примерные. Токены без проверенной оценки в итог не входят.",
+  "n2": "Учитываются входящие переводы GRAM и токенов, но не NFT.",
+  "n3": "Кошелёк подключать не нужно. Никогда и нигде не вводите сид-фразу.",
+  "close": "Понятно",
+  "h1": "Как пользоваться",
+  "h2": "Важно знать",
+  "helpBtn": "Инструкция"
+ },
+ "uk": {
+  "helpTitle": "Що це і навіщо",
+  "what": "Сервіс показує, хто надсилав перекази на гаманець, починаючи з обраної транзакції: скільки кожен відправив і за скільки переказів. Зручно для зборів, розіграшів та обліку поповнень.",
+  "s1": "Вставте адресу гаманця-отримувача або посилання на нього.",
+  "s2": "Вставте посилання на вхідну транзакцію цього гаманця, з якої почати підрахунок. Вона теж враховується.",
+  "s3": "Натисніть «Показати» та дочекайтеся кінця пошуку. Що більше відправників, то довше.",
+  "s4": "Скопіюйте лише адреси або повний звіт.",
+  "n1": "Суми токенів перераховуються в GRAM за поточним курсом, тому вони приблизні. Токени без перевіреної оцінки в підсумок не входять.",
+  "n2": "Враховуються вхідні перекази GRAM і токенів, але не NFT.",
+  "n3": "Гаманець підключати не потрібно. Ніколи й ніде не вводьте сід-фразу.",
+  "close": "Зрозуміло",
+  "h1": "Як користуватися",
+  "h2": "Важливо знати",
+  "helpBtn": "Інструкція"
+ },
+ "en": {
+  "helpTitle": "What is this",
+  "what": "This tool shows who sent transfers to a wallet starting from a chosen transaction: how much each sender sent and in how many transfers. Handy for fundraisers, giveaways and tracking deposits.",
+  "s1": "Paste the receiving wallet address or a link to it.",
+  "s2": "Paste a link to an incoming transaction of this wallet to start counting from. It is included too.",
+  "s3": "Tap “Show” and wait for the search to finish. More senders take longer.",
+  "s4": "Copy just the addresses or the full report.",
+  "n1": "Token amounts are converted to GRAM at the current rate, so they are approximate. Tokens without a verified price are not included in totals.",
+  "n2": "Incoming GRAM and token transfers are counted, NFTs are not.",
+  "n3": "No wallet connection is needed. Never enter your seed phrase anywhere.",
+  "close": "Got it",
+  "h1": "How to use",
+  "h2": "Good to know",
+  "helpBtn": "Help"
+ }
+})) Object.assign(T[l], v);
+for (const [l, v] of Object.entries({
+ "ru": {
+  "cur": "Считать в",
+  "noUsd": "Курс USDT получить не удалось, показано в GRAM",
+  "rate": "Курс",
+  "n1": "Суммы в USDT и стоимость токенов считаются по текущему курсу, а не на момент перевода, поэтому они примерные (1 USDT принят за 1 USD). Токены без проверенной оценки в итог не входят."
+ },
+ "uk": {
+  "cur": "Рахувати в",
+  "noUsd": "Курс USDT отримати не вдалося, показано в GRAM",
+  "rate": "Курс",
+  "n1": "Суми в USDT і вартість токенів рахуються за поточним курсом, а не на момент переказу, тому вони приблизні (1 USDT прийнято за 1 USD). Токени без перевіреної оцінки в підсумок не входять."
+ },
+ "en": {
+  "cur": "Count in",
+  "noUsd": "Could not get the USDT rate, showing GRAM",
+  "rate": "Rate",
+  "n1": "USDT amounts and token values use the current rate, not the rate at transfer time, so they are approximate (1 USDT is taken as 1 USD). Tokens without a verified price are not included in totals."
+ }
+})) Object.assign(T[l], v);
+for (const [l, v] of Object.entries({
+ "ru": {
+  "wallet": "Кошелёк-получатель (адрес, домен или ссылка)",
+  "s1": "Вставьте адрес кошелька-получателя, ссылку на него или привязанный домен (например, name.ton).",
+  "badDom": "домен не найден или к нему не привязан кошелёк",
+  "walletIs": "Кошелёк"
+ },
+ "uk": {
+  "wallet": "Гаманець-отримувач (адреса, домен або посилання)",
+  "s1": "Вставте адресу гаманця-отримувача, посилання на нього або прив’язаний домен (наприклад, name.ton).",
+  "badDom": "домен не знайдено або до нього не прив’язаний гаманець",
+  "walletIs": "Гаманець"
+ },
+ "en": {
+  "wallet": "Receiving wallet (address, domain or link)",
+  "s1": "Paste the receiving wallet address, a link to it, or a linked domain (for example, name.ton).",
+  "badDom": "domain not found or no wallet linked to it",
+  "walletIs": "Wallet"
+ }
+})) Object.assign(T[l], v);
+for (const [l, v] of Object.entries({
+ "ru": {
+  "tx": "Считать начиная с транзакции (пусто = вся история)",
+  "s2": "Чтобы считать с определённого момента, вставьте ссылку на входящую транзакцию: она тоже учитывается. Если оставить поле пустым, будет посчитана вся история кошелька.",
+  "allTime": "За всю историю",
+  "events": "Загружаю историю, событий"
+ },
+ "uk": {
+  "tx": "Рахувати починаючи з транзакції (порожньо = вся історія)",
+  "s2": "Щоб рахувати з певного моменту, вставте посилання на вхідну транзакцію: вона теж враховується. Якщо залишити поле порожнім, буде порахована вся історія гаманця.",
+  "allTime": "За всю історію",
+  "events": "Завантажую історію, подій"
+ },
+ "en": {
+  "tx": "Count from transaction (empty = full history)",
+  "s2": "To count from a certain point, paste a link to an incoming transaction; it is included. Leave the field empty to count the whole wallet history.",
+  "allTime": "All time",
+  "events": "Loading history, events"
+ }
+})) Object.assign(T[l], v);
+for (const [l, v] of Object.entries({
+ "ru": "Показывает, кто присылал деньги на кошелёк. По каждому отправителю видно, сколько он отправил и сколько было переводов. Можно посчитать всю историю или только начиная с нужной транзакции.",
+ "uk": "Показує, хто надсилав гроші на гаманець. По кожному відправнику видно, скільки він надіслав і скільки було переказів. Можна порахувати всю історію або лише починаючи з потрібної транзакції.",
+ "en": "Shows who sent money to a wallet. For each sender you see how much they sent and in how many transfers. Count the whole history or only from a chosen transaction."
+})) T[l].what = v;
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch {} }
+};
+const nav = (navigator.language || "").slice(0, 2);
+let L = store.get("lang");
+if (!T[L]) L = T[nav] ? nav : "en";
+let C = store.get("cur") === "USDT" ? "USDT" : "GRAM";
+let status = () => "";
+let result = null;
+const setStatus = f => { status = f; s.textContent = f(); };
+const API = "https://tonapi.io/v2/accounts/";
+
+function crc16(bytes) {
+  let c = 0;
+  for (const x of bytes) {
+    c ^= x << 8;
+    for (let i = 0; i < 8; i++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xffff;
+  }
+  return c;
+}
+function friendly(raw) {
+  const [wc, hex] = raw.split(":");
+  const d = [0x51, Number(wc) & 0xff, ...hex.match(/../g).map(h => parseInt(h, 16))];
+  const c = crc16(d);
+  return btoa(String.fromCharCode(...d, c >> 8, c & 255)).replace(/\+/g, "-").replace(/\//g, "_");
+}
+function units(v, dec) {
+  const t = v.toString().padStart(dec + 1, "0");
+  const frac = t.slice(t.length - dec).replace(/0+$/, "");
+  return t.slice(0, t.length - dec) + (frac ? "." + frac : "");
+}
+function el(parent, tag, cls, text) {
+  const n = parent.appendChild(document.createElement(tag));
+  n.className = cls;
+  if (text) n.textContent = text;
+  return n;
+}
+function setCopy(button, key, text) {
+  button.textContent = T[L][key];
+  button.onclick = async () => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {}
+    document.getElementById("manual")?.remove();
+    if (!ok) {
+      const t = document.createElement("textarea");
+      t.id = "manual";
+      t.value = text;
+      t.readOnly = true;
+      t.style.cssText = "width:100%;height:220px;margin-bottom:12px;font:12px monospace";
+      o.prepend(t);
+      t.focus();
+      t.select();
+      t.setSelectionRange(0, text.length);
+      ok = document.execCommand("copy");
+      if (ok) t.remove();
+    }
+    button.textContent = ok ? T[L].copied : T[L].manual;
+  };
+}
+async function get(url) {
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(url);
+    if (r.ok) return r.json();
+    if (r.status !== 429) throw new Error("HTTP " + r.status);
+    await new Promise(f => setTimeout(f, 2000));
+  }
+  throw new Error("busy");
+}
+
+function render() {
+  o.replaceChildren();
+  s.textContent = status();
+  c.textContent = T[L].copyA;
+  r.textContent = T[L].copyR;
+  c.disabled = r.disabled = true;
+  if (!result) return;
+  const t = T[L];
+  const { owner, time, count, all, skipped, failed, list, usd } = result;
+  const inUsd = C === "USDT" && usd > 0;
+  const unit = inUsd ? "USDT" : "GRAM";
+  const money = v => (inUsd ? (v * usd).toFixed(2) : v.toFixed(4)) + " " + unit;
+  const period = time
+    ? `${t.from} ${new Date(time * 1000).toLocaleString({ ru: "ru-RU", uk: "uk-UA", en: "en-GB" }[L])}`
+    : t.allTime;
+  const summary = `${t.walletIs}: ${owner}. ${period}. ${t.senders}: ${count}. ${t.total} ≈ ${money(all)}. ${t.noRate}: ${skipped}` +
+    (inUsd ? `. ${t.rate}: 1 GRAM ≈ ${usd.toFixed(4)} USDT` : C === "USDT" ? `. ${t.noUsd}` : "");
+  const warn = failed ? `${t.failed}: ${failed}` : "";
+  s.textContent = summary + (warn ? ". " + warn : "");
+  const blocks = list.map((x, i) => {
+    const lines = x.parts.map(p => `${p.amount} ${p.name}${p.token ? ` [${t.token} ${p.token}]` : ""}, ${t.transfers}: ${p.n}` +
+      (!p.rate ? ` (${t.excluded})` : p.token || inUsd ? ` ≈ ${money(p.value)}` : ""));
+    const card = el(o, "div", "card");
+    card.style.animationDelay = Math.min(i, 10) * 60 + "ms";
+    const top = el(card, "div", "top");
+    el(top, "span", "", "№ " + (i + 1));
+    el(top, "span", "sum", "≈ " + money(x.total));
+    if (x.domains.length) {
+      el(card, "div", "dom", x.domains.join(", "));
+      el(card, "small", "addr", x.addr);
+    } else el(card, "div", "addr", x.addr);
+    lines.forEach(line => el(card, "small", "", line));
+    return (i + 1) + ". " + (x.domains.length ? x.domains.join(", ") + "\n" : "") + x.addr +
+      `\n${t.sum} ≈ ${money(x.total)}, ${t.txs}: ${x.count}\n` + lines.map(l => "   " + l).join("\n");
+  });
+  setCopy(c, "copyA", list.map(x => x.addr).join("\n"));
+  setCopy(r, "copyR", summary + "\n\n" + blocks.join("\n\n") + (warn ? "\n\n" + warn : ""));
+  c.disabled = r.disabled = !list.length;
+}
+const isDark = () => document.documentElement.dataset.theme
+  ? document.documentElement.dataset.theme === "dark"
+  : matchMedia("(prefers-color-scheme: dark)").matches;
+function apply() {
+  document.documentElement.lang = L;
+  for (const n of lang.children) n.setAttribute("aria-pressed", n.dataset.l === L);
+  for (const n of cur.children) n.setAttribute("aria-pressed", n.dataset.c === C);
+  cur.style.setProperty("--i", C === "USDT" ? 1 : 0);
+  lang.style.setProperty("--i", ["ru", "uk", "en"].indexOf(L));
+  document.title = T[L].title;
+  document.querySelectorAll("[data-t]").forEach(n => n.textContent = T[L][n.dataset.t]);
+  q.setAttribute("aria-label", T[L].helpBtn);
+  th.textContent = isDark() ? T[L].light : T[L].dark;
+  render();
+}
+function replay(nodes, cls) {
+  nodes.forEach(n => {
+    n.classList.remove(cls);
+    void n.offsetWidth;
+    n.classList.add(cls);
+  });
+}
+q.onclick = () => { help.showModal(); help.scrollTop = 0; };
+x.onclick = () => help.close();
+help.onclick = e => {
+  const box = help.getBoundingClientRect();
+  if (e.target === help && (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom)) help.close();
+};
+cur.onclick = e => {
+  const next = e.target.dataset.c;
+  if (next && next !== C) {
+    C = next;
+    store.set("cur", C);
+    apply();
+    replay([s, o], "fade");
+  }
+};
+lang.onclick = e => {
+  const next = e.target.dataset.l;
+  if (next && next !== L) {
+    L = next;
+    store.set("lang", L);
+    apply();
+    replay(document.querySelectorAll("h1, label, #b, #c, #r, #s, #o, footer"), "fade");
+  }
+};
+th.onclick = () => {
+  const next = isDark() ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  store.set("theme", next);
+  apply();
+  replay([th], "spin");
+};
+if (store.get("theme")) document.documentElement.dataset.theme = store.get("theme");
+for (const input of [w, tx]) {
+  input.value = store.get(input.id) || "";
+  input.oninput = () => store.set(input.id, input.value);
+}
+apply();
+requestAnimationFrame(() => requestAnimationFrame(() => document.documentElement.classList.add("ready")));
+
+b.onclick = async () => {
+  b.disabled = true;
+  result = null;
+  status = () => T[L].loading;
+  render();
+  try {
+    const last = w.value.trim().replace(/[?#].*$/, "").replace(/\/+$/, "").split("/").pop();
+    const domain = /^[^\s:@]+\.(ton|t\.me)$/i.test(last) ? last.toLowerCase() : "";
+    let wallet;
+    if (domain) {
+      try {
+        wallet = (await get("https://tonapi.io/v2/dns/" + encodeURIComponent(domain) + "/resolve")).wallet?.address;
+      } catch (err) {
+        if (err.message === "busy") throw err;
+      }
+      if (!wallet) throw new Error("badDom");
+      const shown = friendly(wallet);
+      status = () => `${T[L].walletIs}: ${domain} → ${shown}. ${T[L].loading}`;
+      render();
+      await new Promise(f => setTimeout(f, 1100));
+    } else {
+      wallet = w.value.trim().match(/(?:[\w+\/-]{48}|-?\d:[0-9a-f]{64})(?=\/?(?:[?#].*)?$)/i)?.[0].replace(/\+/g, "-");
+      if (!wallet || wallet.includes("/")) throw new Error("badW");
+    }
+    const me = (await get(API + wallet)).address;
+    let first = null;
+    if (tx.value.trim()) {
+      const hash = tx.value.trim().match(/[0-9a-f]{64}(?=\/?$)/i)?.[0];
+      if (!hash) throw new Error("badTx");
+      first = await get("https://tonapi.io/v2/events/" + hash);
+      if (!first.actions.some(a => (a.TonTransfer || a.JettonTransfer)?.recipient?.address === me))
+        throw new Error("noTx");
+    }
+    const since = first ? BigInt(first.lt) : 0n;
+    let loaded = 0;
+    await new Promise(f => setTimeout(f, 1100));
+    const found = new Map();
+    let before = 0;
+    while (true) {
+      const page = await get(API + wallet + "/events?limit=100" + (before ? "&before_lt=" + before : ""));
+      loaded += page.events.length;
+      const seen = loaded;
+      setStatus(() => `${T[L].events}: ${seen}`);
+      for (const e of page.events) {
+        if (BigInt(e.lt) < since) continue;
+        for (const a of e.actions) {
+          const t = a.TonTransfer || a.JettonTransfer;
+          if (a.status === "ok" && t && t.sender && t.recipient &&
+              t.recipient.address === me && t.sender.address !== me) {
+            const j = a.JettonTransfer ? t.jetton : null;
+            const key = j ? j.address : "TON";
+            const sums = found.get(t.sender.address) || new Map();
+            const x = sums.get(key) || { sum: 0n, n: 0, dec: j ? Number(j.decimals) : 9,
+              name: j ? j.symbol : "GRAM",
+              token: j ? j.address : null, trusted: !j || j.verification === "whitelist" };
+            x.sum += BigInt(t.amount);
+            x.n++;
+            sums.set(key, x);
+            found.set(t.sender.address, sums);
+          }
+        }
+      }
+      const last = page.events[page.events.length - 1];
+      if (!last || BigInt(last.lt) < since || !page.next_from) break;
+      before = page.next_from;
+      await new Promise(f => setTimeout(f, 1100));
+    }
+    const rates = new Map();
+    const skipped = new Set();
+    const list = [];
+    let all = 0;
+    for (const [addr, sums] of found) {
+      let total = 0;
+      const parts = [];
+      for (const x of sums.values()) {
+        let rate = x.token ? 0 : 1;
+        if (x.token && x.trusted) {
+          if (!rates.has(x.token)) {
+            await new Promise(f => setTimeout(f, 1100));
+            const r = await get("https://tonapi.io/v2/rates?currencies=ton&tokens=" + encodeURIComponent(x.token));
+            rates.set(x.token, Number(Object.values(r.rates || {})[0]?.prices?.TON) || 0);
+          }
+          rate = rates.get(x.token);
+        }
+        const value = Number(units(x.sum, x.dec)) * rate;
+        total += value;
+        if (!rate) skipped.add(x.token);
+        parts.push({ amount: units(x.sum, x.dec), name: x.name, n: x.n, rate, value,
+          token: x.token ? friendly(x.token) : null });
+      }
+      all += total;
+      list.push({ count: [...sums.values()].reduce((n, x) => n + x.n, 0), total, raw: addr, addr: friendly(addr), parts, domains: [] });
+    }
+    let failed = 0, done = 0;
+    for (const x of list) {
+      const n = ++done;
+      setStatus(() => `${T[L].domains}: ${n} / ${list.length}`);
+      await new Promise(f => setTimeout(f, 1100));
+      try {
+        x.domains = (await get(API + x.raw + "/dns/backresolve")).domains || [];
+      } catch { failed++; }
+    }
+    let usd = 0;
+    try {
+      await new Promise(f => setTimeout(f, 1100));
+      const q = await get("https://tonapi.io/v2/rates?tokens=ton&currencies=usd");
+      usd = Number(Object.values(q.rates || {})[0]?.prices?.USD) || 0;
+    } catch {}
+    list.sort((p, q) => q.total - p.total);
+    result = { owner: (domain ? domain + " → " : "") + friendly(me), time: first ? first.timestamp : 0, count: found.size, all, skipped: skipped.size, failed, list, usd };
+    status = () => "";
+    render();
+  } catch (err) {
+    status = () => `${T[L].err}: ${T[L][err.message] || err.message}`;
+    render();
+  }
+  b.disabled = false;
+};
+</script>
